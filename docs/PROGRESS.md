@@ -17,7 +17,8 @@
 - PWA manifest: landscape, full screen (`display: fullscreen`, `orientation: landscape`). Test addon and tools excluded from the export.
 - Android: preset is valid (Godot accepts it and gets to the SDK check, not a config error) but export itself is blocked, as expected: no Java JDK and no Android SDK (`platform-tools`/`build-tools`) on this machine. Deferred by David on 2026-12-04: the PWA is enough unless Gate B shows the parry feels late in the browser.
 
-**Waiting on David:**
-- Human gate A: on the tablet, open **https://davidpeterr.github.io/element-knight/** in Chrome, use "Add to Home screen" / "Install app", then launch it from the home screen and confirm it runs in landscape, full screen, and that "Tap to start" clears on a tap. No APK for now (see DECISIONS.md).
+**Human gate A: passed (2026-12-04).** David installed the PWA on the tablet from https://davidpeterr.github.io/element-knight/ and launched it from the home screen: full screen (no browser bar), stays landscape when the tablet is turned upright, and "Tap to start" clears on a tap, leaving the empty grey screen. APK not tested; deferred (see DECISIONS.md).
+
+**Next:** milestone M1 (core rules, test-first), starting with M1-1 Elements.
 
 **Publishing:** the repository is public at https://github.com/DavidPeterR/element-knight. `tools/publish_web.sh` exports the Web build and force-pushes it to the `gh-pages` branch, which GitHub Pages serves over HTTPS. Commits use the GitHub no-reply email.
