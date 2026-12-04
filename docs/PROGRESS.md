@@ -18,4 +18,6 @@
 - Android: preset is valid (Godot accepts it and gets to the SDK check, not a config error) but export itself is blocked, as expected: no Java JDK and no Android SDK (`platform-tools`/`build-tools`) on this machine. Deferred by David on 2026-12-04: the PWA is enough unless Gate B shows the parry feels late in the browser.
 
 **Waiting on David:**
-- Human gate A: install the PWA on the tablet and confirm it runs in landscape, full screen. Export with `godot --headless --export-release "Web" builds/web/index.html`. The tablet needs the build served over **HTTPS** (GitHub Pages, itch.io or Netlify, for example): over plain `http://` on the home network it runs as a web page but cannot install or work offline. No APK for now (see DECISIONS.md).
+- Human gate A: on the tablet, open **https://davidpeterr.github.io/element-knight/** in Chrome, use "Add to Home screen" / "Install app", then launch it from the home screen and confirm it runs in landscape, full screen, and that "Tap to start" clears on a tap. No APK for now (see DECISIONS.md).
+
+**Publishing:** the repository is public at https://github.com/DavidPeterR/element-knight. `tools/publish_web.sh` exports the Web build and force-pushes it to the `gh-pages` branch, which GitHub Pages serves over HTTPS. Commits use the GitHub no-reply email.
