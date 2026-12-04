@@ -4,4 +4,5 @@ export_presets.cfg.bak
 android/build/
 *.apk
 *.aab
-builds/
+builds/*
+!builds/.gdignore

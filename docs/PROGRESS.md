@@ -14,7 +14,8 @@
 **M0-3 detail:**
 - Export templates 4.7.2.stable installed.
 - Web (PWA): exports clean from the command line (`--export-release "Web"`). Verified in a real Chrome tab served from a local server: loads with zero console errors, shows "Tap to start", and the label disappears on first click/tap (`src/shell/boot.gd`). PWA manifest and service worker are generated.
-- Android: preset is valid (Godot accepts it and gets to the SDK check, not a config error) but export itself is blocked, as expected: no Java JDK and no Android SDK (`platform-tools`/`build-tools`) on this machine. This was agreed to be skipped for now; the Web preset carries milestones M0 through M3.
+- PWA manifest: landscape, full screen (`display: fullscreen`, `orientation: landscape`). Test addon and tools excluded from the export.
+- Android: preset is valid (Godot accepts it and gets to the SDK check, not a config error) but export itself is blocked, as expected: no Java JDK and no Android SDK (`platform-tools`/`build-tools`) on this machine. Deferred by David on 2026-12-04: the PWA is enough unless Gate B shows the parry feels late in the browser.
 
 **Waiting on David:**
-- Human gate A: open the empty build on the tablet. The PWA exports with `godot --headless --export-release "Web" builds/web/index.html`, then serve `builds/web/` over HTTP (not `file://`) and open it on the tablet. The APK needs Java JDK + Android SDK installed first (see `docs/SETUP.md` section 2) — tell me when that's done and I'll export and verify it the same way.
+- Human gate A: install the PWA on the tablet and confirm it runs in landscape, full screen. Export with `godot --headless --export-release "Web" builds/web/index.html`. The tablet needs the build served over **HTTPS** (GitHub Pages, itch.io or Netlify, for example): over plain `http://` on the home network it runs as a web page but cannot install or work offline. No APK for now (see DECISIONS.md).

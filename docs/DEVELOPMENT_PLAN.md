@@ -70,7 +70,7 @@ Each ticket lists its done criterion. A milestone is done when every ticket is d
 - **M0-3 Exports.** Web (PWA) and Android presets. Done: both export from the command line; the web build loads from a local server and shows a "Tap to start" screen that starts audio on first touch.
 - **M0-4 Docs.** `docs/PROGRESS.md` and `docs/DECISIONS.md` created.
 
-**Human gate A.** Stop. David opens the empty build on the tablet as a PWA and as an APK and confirms both run in landscape, full screen.
+**Human gate A.** Stop. David opens the empty build on the tablet as an installed PWA (served over HTTPS) and confirms it runs in landscape, full screen. The APK is deferred: it is built only if Gate B shows the parry feels late in the browser (bible section 9, "PWA or Android app?").
 
 ### M1. Core rules (pure code, test-first)
 
@@ -141,7 +141,7 @@ Each ticket lists its done criterion. A milestone is done when every ticket is d
 ### M10. Slice hardening
 
 - **M10-1 Death log.** Each death position appended to a file, with a debug heat-map view. Done: positions from a test run display.
-- **M10-2 Performance.** Done: a steady 60 fps on the tablet for a full Level 1 run, measured with Godot's monitor and reported for both PWA and APK.
+- **M10-2 Performance.** Done: a steady 60 fps on the tablet for a full Level 1 run, measured with Godot's monitor and reported for the PWA, and for the APK too if Gate B adopted it.
 - **M10-3 Bug pass.** Play every room start to finish headless with scripted input. Done: zero errors or warnings in the log.
 
 **Human gate C (the bible's Gate 3).** Stop. David runs the playtest in bible section 13. Write `docs/NEXT.md`: what the death log shows, what you would change, and a ticket list for Level 2 in this same format.
