@@ -21,13 +21,25 @@ function tone(f: number, d: number, type: OscillatorType = 'square', v = 0.05, s
   } catch { /* sound is never worth a crash */ }
 }
 
+/** A struck bell: a few soft overtones that die away. */
+function bell(f: number, d: number, v: number, delay = 0) {
+  tone(f, d, 'triangle', v, 0, delay); tone(f * 2, d * 0.7, 'sine', v * 0.5, 0, delay); tone(f * 3.01, d * 0.35, 'sine', v * 0.22, 0, delay);
+}
+const SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319];   // five-note scale: any run of these sounds like a tune
+/** The parry note. Each parry in a chain is one step higher; a perfect one adds the fifth and a sparkle. */
+export function note(n: number, perfect: boolean) {
+  const f = SCALE[Math.min(n, SCALE.length) - 1];
+  tone(140, 0.12, 'triangle', 0.14, -70); bell(f, 0.55, 0.13);
+  if (perfect) { bell(f * 1.5, 0.5, 0.08, 0.05); bell(f * 2, 0.7, 0.07, 0.1); }
+}
+
 const SFX: Record<string, () => void> = {
   swing: () => tone(520, 0.08, 'square', 0.035, -260),
   hit: () => tone(230, 0.09, 'square', 0.05, -90),
   sup: () => { tone(660, 0.08); tone(990, 0.12, 'square', 0.05, 0, 0.07); },
   weak: () => tone(150, 0.07, 'triangle', 0.06),
-  parry: () => { tone(880, 0.06); tone(1320, 0.1, 'square', 0.05, 0, 0.05); },
-  perfect: () => { tone(660, 0.07, 'square', 0.06); tone(990, 0.07, 'square', 0.06, 0, 0.07); tone(1480, 0.2, 'square', 0.06, 0, 0.14); },
+  overdrive: () => [523, 659, 784, 1047, 1319].forEach((f, i) => bell(f, 0.6, 0.08, 0.12 + i * 0.06)),
+  chainEnd: () => { bell(440, 0.3, 0.05); bell(330, 0.4, 0.05, 0.1); },
   block: () => tone(170, 0.08, 'triangle', 0.08),
   hurt: () => tone(150, 0.25, 'sawtooth', 0.06, -90),
   dead: () => tone(320, 0.2, 'square', 0.05, -240),

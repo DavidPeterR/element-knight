@@ -41,12 +41,14 @@ shield, 1 to 5 for elements, Q and E to turn the camera, H to switch hero.
 | `src/render/fx.ts` | Shockwaves, sword trail, sparks, dust, shots |
 | `src/render/hud.ts` | The interface, on a 2D canvas above the 3D view |
 | `src/render/view.ts` | Scene, light, camera, and matching models to the rules |
-| `tests/` | Element table, counter-first rule, parry rules, bots |
+| `tests/` | Element table, counter-first rule, parry rules, parry chain, element signatures, bots |
 
 ## Rules worth knowing before changing code
 
 - Numbers live in `src/data`. Timers count ticks, not seconds.
 - A timed parry must never take damage, at any distance, from any attack.
+- Slow motion and the camera push belong to the display loop. The rules only ever advance in whole ticks.
+- Even the best sword play must need the parry: the smart bot has to finish with a chain of 5 or more.
 - The view only reads the simulation. All animation is code in `hero.ts` and
   `beasts.ts`: there are no model or animation files.
 - Every model is built while loading. Nothing is created during a fight.

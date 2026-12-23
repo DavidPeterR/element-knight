@@ -13,7 +13,6 @@ export const MASH_WOBBLE = 30;      // ...means no parry window for this long
 export const STUN_PERFECT = 180;
 export const STUN_PARRY = 96;
 export const PERFECT_DAMAGE = 3;
-export const PERFECT_BURST_RADIUS = 52;
 
 export const HERO_HEARTS = 5;
 export const HERO_PIPS = 5;
@@ -44,3 +43,20 @@ export const CUE_LESSONS = 5;       // gold cue shows for this many parries per 
 export const ARROW_LESSONS = 3;     // advice arrows stop after this many monsters per element
 export type CueMode = 'always' | 'learning' | 'off';
 export const CUE_MODE: CueMode = 'learning';
+
+// The parry chain (bible, section 2)
+export const CHAIN_KEEP = 360;      // ticks without a parry or sword hit before the chain ends
+export const CHAIN_BONUS = 2;       // from here every answer deals 1 extra damage
+export const CHAIN_SIGNATURE = 3;   // from here ordinary parries fire the element's signature too
+export const CHAIN_OVERDRIVE = 5;   // every fifth parry in a row starts Overdrive
+export const OVERDRIVE = 480;
+
+// Element signatures (bible, section 4)
+export const SIG_RADIUS = 70;       // "nearby": this close to the hero
+export const CHILL = 180;
+export const BURN = 180, BURN_EVERY = 60, BURN_DAMAGE = 0.5;
+export const PIERCE_DAMAGE = 2, PIERCE_WIDTH = 12;
+export const HASTE = 120, HASTE_SPEED = 1.4;
+
+// How a parry is shown. These never reach the rules: slow motion lives in the display loop.
+export const SLOW_FRAMES = 18, SLOW_RATE = 0.3;

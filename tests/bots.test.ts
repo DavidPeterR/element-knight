@@ -33,6 +33,8 @@ describe('bots', () => {
     expect(sim.mode).toBe('win');
     expect(sim.wave).toBe(WAVES.length);
     expect(minHp).toBe(T.HERO_HEARTS);
+    // The hook: even the best sword play must need the parry. If this fails, monsters die too fast to attack.
+    expect(sim.best).toBeGreaterThanOrEqual(T.CHAIN_OVERDRIVE);
   });
 
   it('idle bot is defeated in every wave and the wave restarts cleanly', () => {

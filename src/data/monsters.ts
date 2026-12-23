@@ -13,9 +13,9 @@ export interface MonsterDef {
 }
 
 export const MONSTERS: Record<MonsterType, MonsterDef> = {
-  golem: { hp: 6,  r: 8,  speed: 24 / 60, reach: 24, wind: 57, waveMax: 150, cool: 60 },
-  imp:   { hp: 4,  r: 6,  speed: 30 / 60, reach: 0,  wind: 45, waveMax: 0,   cool: 138 },
-  boss:  { hp: 30, r: 14, speed: 13 / 60, reach: 38, wind: 69, waveMax: 320, cool: 78 },
+  golem: { hp: 12, r: 8,  speed: 24 / 60, reach: 24, wind: 57, waveMax: 150, cool: 60 },
+  imp:   { hp: 7,  r: 6,  speed: 30 / 60, reach: 0,  wind: 45, waveMax: 0,   cool: 138 },
+  boss:  { hp: 90, r: 14, speed: 13 / 60, reach: 38, wind: 69, waveMax: 320, cool: 78 },
 };
 
 export const IMP_NEAR = 44, IMP_FAR = 64, BOSS_SPREAD_MIN = 62;

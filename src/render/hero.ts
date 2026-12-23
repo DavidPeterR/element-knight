@@ -176,6 +176,9 @@ const tuft = new Part(); for (const [z, y] of [[-2.1, 6.35], [-0.7, 6.55], [0.7,
     this.q.copy(this.armL.quaternion).invert(); this.shield.quaternion.copy(SHIELD_IDLE).slerp(this.q, this.raise);
     this.shield.position.set(lerp(0, 0.6, this.raise), lerp(-3.6, -4.4, this.raise), lerp(-0.9, 0, this.raise));
 
+    // the parry itself: the shield is driven forward and the whole knight behind it
+    if (h.grace > 0 && h.graceKind !== 'guard') { const g = clamp((h.grace - T.GRACE + 14) / 14, 0, 1); this.body.position.x += g * 3.2; this.body.rotation.z -= g * 0.24; this.armL.rotation.z += g * 0.25; this.shield.scale.setScalar(1 + g * 0.3); } else this.shield.scale.setScalar(1);
+
     if (won) {                                            // hop with the sword held high
       this.armR.rotation.set(0, 0, 2.9); this.hand.rotation.z = -1.4;
       this.body.position.y = Math.abs(Math.sin(time * 5)) * 3; this.armL.rotation.z = 0.8;

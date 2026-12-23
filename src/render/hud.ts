@@ -9,14 +9,14 @@ export interface Btn { x: number; y: number; r: number }
 export interface Layout { u: number; atk: Btn; shd: Btn; el: Btn[]; camL: Btn; camR: Btn; hero: Btn }
 export interface Joy { id: number; ox: number; oy: number; x: number; y: number }
 export interface Word { x: number; y: number; h: number; txt: string; col: string; t: number; life: number }
-export interface Stats { fps: number; lowFps: number; soundMs: number | null; loadMs: number }
+export interface Stats { fps: number; lowFps: number; soundMs: number | null; loadMs: number; average: number; slowShare: number }
 
 const FONT = '"Baloo 2",system-ui,sans-serif', INK = '#17223a', PANEL = 'rgba(18,28,48,.62)';
 
 export class Hud {
   c: CanvasRenderingContext2D;
   time = 0;
-  private hpShown = 1; private press = [0, 0];
+  private hpShown = 1; private chainPop = 0; private chainWas = 0; private press = [0, 0];
   constructor(cv: HTMLCanvasElement) { this.c = cv.getContext('2d')!; }
 
   text(s: string, x: number, y: number, size: number, col = '#fff', align: CanvasTextAlign = 'center', edge = 0.24) {
@@ -72,6 +72,28 @@ export class Hud {
     this.c.globalAlpha = clamp((1 - k) * 4, 0, 1); this.text(w.txt, x, y - w.t * 24 * u, 17 * u * pop, w.col); this.c.globalAlpha = 1;
   }
 
+  /** Lines rushing in from the edges at the moment of a parry, and a warm edge during Overdrive. */
+  impact(x: number, y: number, W: number, H: number, k: number, over: number) {
+    const c = this.c, R = Math.hypot(W, H) * 0.62;
+    if (over > 0) { const g = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.42, W / 2, H / 2, R); g.addColorStop(0, 'rgba(255,190,40,0)'); g.addColorStop(1, `rgba(255,170,20,${0.42 * over})`); c.fillStyle = g; c.fillRect(0, 0, W, H); }
+    if (k < 0.03) return;
+    c.fillStyle = `rgba(255,255,255,${0.55 * k})`; c.beginPath();
+    for (let i = 0; i < 30; i++) { const a = (i / 30) * TAU + Math.sin(i * 7.3) * 0.09, w = 0.011 + 0.012 * Math.abs(Math.sin(i * 3.1)), r = R * (0.62 + 0.2 * Math.sin(i * 5.7) - 0.12 * k); c.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); c.lineTo(x + Math.cos(a - w) * R * 1.7, y + Math.sin(a - w) * R * 1.7); c.lineTo(x + Math.cos(a + w) * R * 1.7, y + Math.sin(a + w) * R * 1.7); }
+    c.fill();
+  }
+  /** The parry chain: a big number, five steps to Overdrive, and the time left to keep it. */
+  private chain(sim: Sim, W: number, u: number, dt: number) {
+    const h = sim.hero, c = this.c, x = W - 16 * u, y = 86 * u, over = h.over > 0;
+    if (h.chain > this.chainWas) this.chainPop = 1; this.chainWas = h.chain; this.chainPop = Math.max(0, this.chainPop - dt * 4);
+    if (!h.chain && !over) return;
+    const w = (over ? 142 : 112) * u; this.pill(x - w, y - 24 * u, w + 6 * u, 66 * u, PANEL, 14 * u);
+    if (h.chain) this.text('×' + h.chain, x - 2 * u, y, (30 + this.chainPop * 14) * u, over ? '#ffd84d' : '#fff', 'right');
+    this.text(over ? 'Overdrive!' : 'Chain', x - w + 9 * u, y - (h.chain ? 8 * u : 0), (over ? 14 : 15) * u, over ? '#ffd84d' : '#bfe3ff', 'left', 0);
+    const lit = h.chain ? ((h.chain - 1) % T.CHAIN_OVERDRIVE) + 1 : 0, bx = x - w + 9 * u, bw = w - 12 * u;
+    for (let i = 0; i < T.CHAIN_OVERDRIVE; i++) this.pill(bx + (i * bw) / 5, y + 20 * u, bw / 5 - 3 * u, 7 * u, i < lit ? '#ffd84d' : '#3c4964');
+    const k = over ? h.over / T.OVERDRIVE : h.chainT / T.CHAIN_KEEP; this.pill(bx, y + 32 * u, bw - 3 * u, 3 * u, '#3c4964'); if (k > 0.02) { c.globalAlpha = 0.9; this.pill(bx, y + 32 * u, (bw - 3 * u) * k, 3 * u, over ? '#ffb02e' : '#9fd6ff'); c.globalAlpha = 1; }
+  }
+
   draw(sim: Sim, B: Layout, W: number, H: number, girl: boolean, cue: boolean, joy: Joy | null, banner: { t: number; title: string; tip: string } | null, dt: number) {
     const c = this.c, h = sim.hero, u = B.u;
     for (let i = 0; i < h.max; i++) this.heart(24 * u + i * 26 * u, 25 * u, (h.hp === 1 && i === 0 ? 21 + Math.sin(this.time * 9) * 2.5 : 21) * u, i < h.hp);
@@ -79,6 +101,7 @@ export class Hud {
     this.pill(9 * u, 64 * u, 166 * u, 27 * u, PANEL);
     for (let i = 0; i < 6; i++) { const x = 24 * u + i * 27 * u, y = 77.5 * u; this.icon(i % 5, x, y, 8.6 * u, i % 5 === h.el && i < 5); if (i < 5) { c.beginPath(); c.moveTo(x + 11.6 * u, y - 3.4 * u); c.lineTo(x + 15.6 * u, y); c.lineTo(x + 11.6 * u, y + 3.4 * u); c.closePath(); c.fillStyle = '#ffd84d'; c.fill(); } }
 
+    if (sim.mode === 'play') this.chain(sim, W, u, dt); else this.chainWas = 0;
     const boss = sim.monsters.find(m => m.type === 'boss');
     if (boss) {
       const w = Math.min(W * 0.62, 320 * u), x = W / 2 - w / 2, y = (H > W ? 128 : 30) * u, k = clamp(boss.hp / boss.max, 0, 1); this.hpShown += (k - this.hpShown) * Math.min(1, dt * 5);
@@ -119,7 +142,8 @@ export class Hud {
     if (sim.mode === 'down') this.fit('Oops! One more go…', W / 2, H * 0.24, 32 * u, '#ffb3b3', W * 0.9);
     if (sim.mode === 'win') {
       this.fit('You win!', W / 2, H * 0.2, 60 * u + Math.sin(this.time * 4) * 2 * u, '#ffd84d', W * 0.86); this.fit('The Bramble-Claw Treant is beaten', W / 2, H * 0.2 + 46 * u, 19 * u, '#fff', W * 0.9);
-      if (sim.modeT > 72) this.fit('Tap to play again', W / 2, H * 0.2 + 80 * u, 20 * u, '#c9ff9e', W * 0.9);
+      if (sim.best > 1) this.fit(`Longest parry chain: ${sim.best}`, W / 2, H * 0.2 + 72 * u, 22 * u, '#ffd84d', W * 0.9);
+      if (sim.modeT > 72) this.fit('Tap to play again', W / 2, H * 0.2 + 102 * u, 20 * u, '#c9ff9e', W * 0.9);
     }
   }
 
@@ -135,7 +159,7 @@ export class Hud {
   }
 
   stats(s: Stats, W: number, H: number, note: string, u: number) {
-    const y = (H > W ? 160 : 98) * u, lines = [`${s.fps} frames per second, worst ${s.lowFps}`, `Sound delay ${s.soundMs === null ? '?' : s.soundMs + ' ms'}  ·  Load ${(s.loadMs / 1000).toFixed(1)} s`, note];
-    this.pill(9 * u, y, 250 * u, 62 * u, 'rgba(18,28,48,.85)', 12 * u); lines.forEach((l, i) => this.text(l, 20 * u, y + 15 * u + i * 17 * u, 12.5 * u, i === 0 && s.lowFps < 45 ? '#ff9a9a' : '#fff', 'left', 0)); void W;
+    const y = (H > W ? 160 : 98) * u, lines = [`${s.fps} frames per second, worst ${s.lowFps}`, `Whole game: ${s.average} average, ${s.slowShare.toFixed(1)}% slow`, `Sound delay ${s.soundMs === null ? '?' : s.soundMs + ' ms'}  ·  Load ${(s.loadMs / 1000).toFixed(1)} s`, note];
+    this.pill(9 * u, y, 250 * u, 79 * u, 'rgba(18,28,48,.85)', 12 * u); lines.forEach((l, i) => this.text(l, 20 * u, y + 15 * u + i * 17 * u, 12.5 * u, i === 0 && s.lowFps < 45 ? '#ff9a9a' : '#fff', 'left', 0)); void W;
   }
 }

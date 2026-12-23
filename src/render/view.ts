@@ -3,7 +3,7 @@
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { sfx } from '../audio';
+import { note, sfx } from '../audio';
 import { ELEMENTS } from '../data/elements';
 import { MonsterType } from '../data/monsters';
 import * as T from '../data/tuning';
@@ -35,7 +35,8 @@ export class View {
   private hud: Hud;
   private words: Word[] = [];
   private banner: { t: number; title: string; tip: string } | null = null;
-  private look = { x: 0, y: 0 }; private shake = 0; private time = 0; private zoom = 1; private tilt = 0.5; private lift = 0; private step = 0; private P = new THREE.Vector3(); private lastDt = 0.016;
+  private look = { x: 0, y: 0 }; private shake = 0; private time = 0; private zoom = 1; private tilt = 0.5; private lift = 0; private step = 0; private glint = 0; private P = new THREE.Vector3(); private lastDt = 0.016;
+  private punch = 0; private punchHold = 0; private punchSize = 1; private over = 0;   // the camera's push-in on a parry, and Overdrive's glow
   // picture quality steps down by itself on slower devices
   private quality = 0; private slow = 0; private settle = 0;
 
@@ -43,7 +44,7 @@ export class View {
   B!: Layout;
   cam = { x: 0, y: 20, a: Math.PI - 0.55, ta: Math.PI - 0.55 };   // the title opens on the knight's face
   title = true; girl = false; showStats = false;
-  stats: Stats = { fps: 0, lowFps: 0, soundMs: null, loadMs: 0 };
+  stats: Stats = { fps: 0, lowFps: 0, soundMs: null, loadMs: 0, average: 0, slowShare: 0 };
 
   constructor(private cv: HTMLCanvasElement, private sim: Sim) {
     this.gl = new THREE.WebGLRenderer({ canvas: document.getElementById('gl') as HTMLCanvasElement, antialias: true, powerPreference: 'high-performance' });
@@ -74,7 +75,13 @@ export class View {
   consume(events: GameEvent[]) {
     for (const e of events) {
       if (e.type === 'sfx') sfx(e.name);
-      else if (e.type === 'say') this.words.push({ x: e.x, y: e.y, h: e.h, txt: nice(e.text), col: TONES[e.tone], t: 0, life: e.long ? 1.3 : 0.9 });
+      else if (e.type === 'say' && e.count && e.count % T.CHAIN_OVERDRIVE === 0) continue;   // the Overdrive banner says it louder
+      else if (e.type === 'say') this.words.push({ x: e.x, y: e.y, h: e.h, txt: nice(e.text) + (e.count && e.count > 1 ? ` ×${e.count}` : ''), col: TONES[e.tone], t: 0, life: e.long ? 1.3 : 0.9 });
+      else if (e.type === 'note') note(e.n, e.perfect);
+      else if (e.type === 'fold') this.fx.fold(e.x, e.y, e.r, ELEMENTS[e.el].c);
+      else if (e.type === 'slow') { this.punchHold = 0.38; this.punchSize = e.perfect ? 1 : 0.7; }
+      else if (e.type === 'overdrive') { sfx('overdrive'); this.banner = { t: 0.6, title: 'Overdrive!', tip: 'Every hit is super' }; }
+      else if (e.type === 'chainEnd') sfx('chainEnd');
       else if (e.type === 'shake') this.shake = Math.max(this.shake, Math.min(e.amount, 7));
       else if (e.type === 'banner') this.banner = { t: 0, title: nice(e.title), tip: nice(e.tip) };
       else if (e.type === 'ring') this.fx.burst(e.x, e.y, e.white ? '#ffffff' : ELEMENTS[e.el].c, e.r0, e.vr, e.life);
@@ -84,7 +91,7 @@ export class View {
   }
 
   private aim() {
-    const tall = this.H > this.W, cam = this.cam, across = Math.max(112, 118 / this.camera.aspect) * this.zoom;   // world units from top to bottom of the screen
+    const tall = this.H > this.W, cam = this.cam, across = Math.max(112, 118 / this.camera.aspect) * this.zoom * (1 - 0.12 * this.punch);   // world units from top to bottom of the screen
     const d = across / 2 / Math.tan((FOV * Math.PI) / 360), ux = -Math.sin(cam.a), uz = Math.cos(cam.a);             // u points down the screen, towards the viewer
     const drop = tall ? across * 0.1 : 3, sx = Math.sin(this.time * 71) * this.shake * 0.32, sy = Math.cos(this.time * 83) * this.shake * 0.32;
     const tx = cam.x + ux * drop, tz = cam.y + uz * drop;
@@ -93,9 +100,13 @@ export class View {
     this.sun.target.position.set(cam.x, 0, cam.y); this.sun.position.set(cam.x - 95, 190, cam.y - 70); this.sun.target.updateMatrixWorld();
   }
 
-  update(dt: number) {
+  /** `dt` is game time, which slows after a parry; `real` is the time that truly passed. */
+  update(dt: number, real = dt) {
     const sim = this.sim, h = sim.hero, cam = this.cam, fx = this.fx;
-    this.lastDt = dt; this.time += dt; this.hud.time = this.time; this.shake = Math.max(0, this.shake - dt * 18);
+    this.lastDt = real; this.time += dt;
+    this.punchHold -= real; this.punch = ease(this.punch, this.punchHold > 0 ? this.punchSize : 0, this.punchHold > 0 ? 28 : 6, real);
+    this.over = ease(this.over, h.over > 0 && sim.mode === 'play' && !this.title ? Math.min(1, h.over / 60) : 0, 8, real);
+    this.hud.time = this.time; this.shake = Math.max(0, this.shake - dt * 18);
     if (this.banner) { this.banner.t += dt; if (this.banner.t > 2.6) this.banner = null; }
     for (const w of this.words) w.t += dt; this.words = this.words.filter(w => w.t < w.life);
     if (this.title) cam.ta = Math.PI - 0.55 + Math.sin(this.time * 0.35) * 0.5;
@@ -121,6 +132,12 @@ export class View {
         else fx.disc(m.x, m.y, 7 + (1 - k) * 14, 1, E.c, '#ffffff', 0.35 + k * 0.6);
       }
     }
+    // what the signatures have done: chilled, cracked or burning
+    if (!this.title) for (const m of sim.monsters) {
+      if (m.chill > 0) fx.disc(m.x, m.y, m.r + 4, 1.6, '#3fa0ff', '#e6f6ff', 0.85, 0.3);
+      if (m.crack) fx.disc(m.x, m.y, m.r + 7, 1.2, '#e0b23c', '#fff0b8', 0.6 + 0.3 * Math.sin(this.time * 10));
+      if (m.burn > 0 && Math.random() < dt * 14) fx.spray(m.x, m.y, 8, '#ff8a2b', 1, 12);
+    }
     for (const [id, b] of this.live) if (!seen.has(id)) { this.live.delete(id); if (b.m && b.m.hp <= 0) { b.dying = 0; this.leaving.push(b); } else { b.root.visible = false; this.spare.push(b); } }
     for (const b of this.live.values()) b.update(dt, this.time);
     this.leaving = this.leaving.filter(b => { const on = b.update(dt, this.time); if (!on) this.spare.push(b); return on; });
@@ -128,13 +145,14 @@ export class View {
     this.hero.update(h, this.title ? 'play' : sim.mode, sim.modeT, this.girl, dt, this.time, cam.a + Math.PI / 2);
     if (h.moving && sim.mode === 'play' && !this.title) { this.step += dt; if (this.step > 0.21) { this.step = 0; fx.dust(h.x - Math.cos(h.a) * 3, h.y - Math.sin(h.a) * 3, 1, 5, 1.7, 0.5); } }
     if (!this.title) {
+      if (h.over > 0) { fx.disc(h.x, h.y, 14 + Math.sin(this.time * 9) * 1.5, 2, '#ffb02e', '#fff3b0', 0.95, 0.35); this.glint += dt; if (this.glint > 0.05) { this.glint = 0; fx.spray(h.x, h.y, 2, '#ffd84d', 1, 10); } }
       if (h.wobble > 0) fx.disc(h.x, h.y, 10 + Math.sin(this.time * 50) * 1.4, 1, '#ff5d5d', '#ffc0c0', 0.9);
       else if (h.shield) fx.disc(h.x, h.y, 11, 0.8, ELEMENTS[h.el].c, ELEMENTS[h.el].l, 0.8, 0.2);
       if (this.cue()) fx.disc(h.x, h.y, 13 + Math.sin(this.time * 24) * 1.2, 1.4, '#ffc21f', '#fffbe0', 1, 0.25);
     }
     fx.update(dt, this.time, h, this.title ? [] : sim.shots, this.title ? [] : sim.waves);
     this.aim(); this.world.update(dt, this.time, this.camera.position, h.x, h.y);
-    this.adapt(dt);
+    this.adapt(real);
   }
 
   /** Three slow seconds in a row lower the picture resolution one step; shadows go last. */
@@ -156,9 +174,10 @@ export class View {
     this.gl.render(this.scene, this.camera);
     const u = this.B.u, hud = this.hud; hud.c.clearRect(0, 0, this.W, this.H);
     if (this.title) { hud.title(this.W, this.H, u); return; }
+    { const [hx, hy] = this.screen(this.sim.hero.x, this.sim.hero.y, 8); hud.impact(hx, hy, this.W, this.H, this.punch, this.over); }
     for (const b of this.live.values()) if (b.m!.state !== 'spawn') { const [x, y] = this.screen(b.m!.x, b.m!.y, b.height + 6); if (b.type !== 'boss') hud.overhead(b.m!, this.sim, x, y, u); }
     for (const w of this.words) { const [x, y] = this.screen(w.x, w.y, w.h + 6); hud.word(w, clamp(x, 60 * u, this.W - 60 * u), Math.max(y, 24 * u), u); }
     hud.draw(this.sim, this.B, this.W, this.H, this.girl, this.cue(), joy, this.banner, this.lastDt);
-    if (this.showStats) hud.stats(this.stats, this.W, this.H, `Picture quality ${4 - this.quality} of 4  ·  ${this.gl.info.render.calls} draws`, u);
+    if (this.showStats) hud.stats(this.stats, this.W, this.H, `Picture quality ${4 - this.quality} of 4  ·  ${this.gl.info.render.calls} draws  ·  ${Math.round(this.gl.info.render.triangles / 1000)}k triangles`, u);
   }
 }

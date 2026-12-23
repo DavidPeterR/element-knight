@@ -3,7 +3,7 @@
 import { Sim } from './sim/sim';
 import { Btn, Joy, View } from './render/view';
 import { audioInit, audioLatencyMs, sfx } from './audio';
-import { TICKS_PER_SECOND } from './data/tuning';
+import { SLOW_FRAMES, SLOW_RATE, TICKS_PER_SECOND } from './data/tuning';
 import '@fontsource/baloo-2/latin-800.css';
 
 try { void document.fonts.load('800 20px "Baloo 2"'); } catch { /* falls back to the system font */ }
@@ -23,7 +23,7 @@ let joy: Joy | null = null;
 const held = new Map<number, string>();
 const inB = (b: Btn, x: number, y: number, pad = 8) => Math.hypot(x - b.x, y - b.y) <= b.r + pad;
 
-function begin() { view.title = false; view.cam.ta = view.cam.a = 0; sim.start(); }
+function begin() { view.title = false; view.cam.ta = view.cam.a = 0; sim.start(); freeze = slow = 0; session = { ms: 0, n: 0, slow: 0 }; }
 
 function moveWish(): [number, number] {
   let x = 0, y = 0;
@@ -86,30 +86,38 @@ document.addEventListener('visibilitychange', () => { last = 0; });
 /* ------------------------------ loop ------------------------------ */
 
 const STEP = 1 / TICKS_PER_SECOND;
-let last = 0, acc = 0, freeze = 0, paused = false;
+let last = 0, acc = 0, freeze = 0, slow = 0, paused = false;
 
-function advance(dt: number) {
+function advance(real: number) {
+  // A parry freezes the picture, then lets the world catch up in slow motion.
+  // Only the clock changes: the rules still advance in whole ticks.
+  let dt = real;
   if (!view.title) {
+    if (freeze <= 0 && slow > 0) { slow -= real * TICKS_PER_SECOND; dt = real * SLOW_RATE; }
     acc += dt;
     for (let n = 0; acc >= STEP && n < 5; n++) {
       acc -= STEP;
       if (freeze > 0) { freeze--; continue; }              // hit-stop: hold the frame
       const [mx, my] = moveWish(); sim.setMove(mx, my);
       sim.tick();
-      for (const e of sim.events) if (e.type === 'stop') freeze = Math.max(freeze, e.ticks);
+      for (const e of sim.events) { if (e.type === 'stop') freeze = Math.max(freeze, e.ticks); else if (e.type === 'slow') slow = SLOW_FRAMES; }
     }
     if (acc > STEP) acc = 0;
   }
   view.consume(sim.events); sim.events.length = 0;
-  view.update(dt);
+  view.update(dt, real);
 }
 // Device check: frame rate over the last two seconds, the slowest frame in that time, and reported sound delay.
 const frameTimes: number[] = [];
+let session = { ms: 0, n: 0, slow: 0 };        // the whole game so far, so one screenshot after a win tells the story
 function measure(rawMs: number) {
   frameTimes.push(rawMs); if (frameTimes.length > 120) frameTimes.shift();
   const total = frameTimes.reduce((a, b) => a + b, 0);
   view.stats.fps = Math.round((1000 * frameTimes.length) / total);
   view.stats.lowFps = Math.round(1000 / Math.max(...frameTimes));
+  if (!view.title && rawMs < 500) { session.ms += rawMs; session.n++; if (rawMs > 1000 / 45) session.slow++; }
+  view.stats.average = session.n ? Math.round((1000 * session.n) / session.ms) : 0;
+  view.stats.slowShare = session.n ? (100 * session.slow) / session.n : 0;
   view.stats.soundMs = audioLatencyMs();
 }
 function frame(now: number) {

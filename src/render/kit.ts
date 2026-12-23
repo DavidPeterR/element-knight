@@ -107,8 +107,8 @@ export function boulder(r: number, seed: number, rough = 0.16, detail = 1): THRE
   return g;
 }
 /** A soft, lumpy ball for leaves. */
-export function clump(r: number, seed: number, lump = 0.13): THREE.BufferGeometry {
-  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 4); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g);
+export function clump(r: number, seed: number, lump = 0.13, detail = 4): THREE.BufferGeometry {
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, detail); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g);
   const pos = g.attributes.position, v = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
     v.fromBufferAttribute(pos, i); const k = r * (1 + lump * wobble(v.x * 3.4, v.y * 3.4, v.z * 3.4, seed));

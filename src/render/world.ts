@@ -20,7 +20,7 @@ function paver(r0: number, r1: number, a0: number, a1: number): THREE.BufferGeom
   for (let i = 0; i <= n; i++) { const a = lerp(a0, a1, i / n); (i ? s.lineTo(Math.cos(a) * r1, Math.sin(a) * r1) : s.moveTo(Math.cos(a) * r1, Math.sin(a) * r1)); }
   for (let i = n; i >= 0; i--) { const a = lerp(a0, a1, i / n); s.lineTo(Math.cos(a) * r0, Math.sin(a) * r0); }
   s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 1.4, bevelEnabled: true, bevelSize: 0.55, bevelThickness: 0.45, bevelSegments: 2, curveSegments: 1 });
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1.4, bevelEnabled: true, bevelSize: 0.55, bevelThickness: 0.45, bevelSegments: 1, curveSegments: 1 });
   g.rotateX(Math.PI / 2); g.deleteAttribute('uv');         // the front face becomes the underside, so lift by the bevel
   g.translate(0, -0.45, 0);
   return g;
@@ -41,7 +41,7 @@ export class World {
 
     /* ---------- ground ---------- */
     const land = new THREE.CircleGeometry(620, 72, 0, TAU); land.rotateX(-Math.PI / 2);
-    const ground = new THREE.Mesh(new THREE.RingGeometry(0, 620, 96, 60).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    const ground = new THREE.Mesh(new THREE.RingGeometry(0, 620, 64, 30).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
     land.dispose();
     const gp = ground.geometry.attributes.position, gc = new Float32Array(gp.count * 3), g1 = new THREE.Color('#4f9142'), g2 = new THREE.Color('#35743a'), g3 = new THREE.Color('#6aa849'), soil = new THREE.Color('#41592f'), c = new THREE.Color();
     for (let i = 0; i < gp.count; i++) {
@@ -112,8 +112,8 @@ export class World {
     }
     tuft.receiveShadow = true; tuft.frustumCulled = false; G.add(tuft);
     const petals: THREE.BufferGeometry[] = [];
-    for (let i = 0; i < 5; i++) { const g = new THREE.SphereGeometry(0.62, 8, 5); g.scale(1, 0.4, 0.75); g.translate(0.75, 0, 0); g.rotateY((i / 5) * TAU); g.translate(0, 2.5, 0); g.deleteAttribute('uv'); petals.push(paint(g, c.set('#ffffff'))); }
-    { const g = new THREE.SphereGeometry(0.5, 8, 6); g.translate(0, 2.7, 0); g.deleteAttribute('uv'); petals.push(paint(g, c.set('#ffd24a'))); }
+    for (let i = 0; i < 5; i++) { const g = new THREE.OctahedronGeometry(0.66); g.scale(1, 0.3, 0.8); g.translate(0.75, 0, 0); g.rotateY((i / 5) * TAU); g.translate(0, 2.5, 0); g.deleteAttribute('uv'); petals.push(paint(g, c.set('#ffffff'))); }
+    { const g = new THREE.OctahedronGeometry(0.55); g.translate(0, 2.7, 0); g.deleteAttribute('uv'); petals.push(paint(g, c.set('#ffd24a'))); }
     const NF = 130, flower = new THREE.InstancedMesh(mergeGeometries(petals)!, wind(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })), NF);
     for (let i = 0; i < NF; i++) { const g = i < gaps.length ? gaps[i] : null, a = r() * TAU, d = T.ARENA + 12 + r() * 90; put(flower, i, g ? g[0] : Math.cos(a) * d, g ? g[1] : Math.sin(a) * d, 0.8 + r() * 0.5, ['#ffffff', '#ffb3d1', '#c9b6ff', '#ffe07a'][Math.floor(r() * 4)]); }
     flower.frustumCulled = false; G.add(flower);
@@ -134,14 +134,14 @@ export class World {
       else this.tree(x, z, y, i, 0.95 + r() * 0.45);
     }
     for (let i = 0; i < 26; i++) { const a = r() * TAU, d = T.ARENA + 13 + r() * 70; this.rock(rocks, Math.cos(a) * d, Math.sin(a) * d, 2.5 + r() * 4, i + 20); }
-    for (let i = 0; i < 30; i++) { const a = r() * TAU, d = T.ARENA + 14 + r() * 40, x = Math.cos(a) * d, z = Math.sin(a) * d, s = 2.6 + r() * 2.6; rocks.add(clump(s, i), ['#4f9a45', '#67b14c', '#3f8a4b'][i % 3], 'matte', { p: [x, s * 0.45, z], grad: ['#2b6b3a', -1, s] }); }
+    for (let i = 0; i < 30; i++) { const a = r() * TAU, d = T.ARENA + 14 + r() * 40, x = Math.cos(a) * d, z = Math.sin(a) * d, s = 2.6 + r() * 2.6; rocks.add(clump(s, i, 0.13, 2), ['#4f9a45', '#67b14c', '#3f8a4b'][i % 3], 'matte', { p: [x, s * 0.45, z], grad: ['#2b6b3a', -1, s] }); }
     rocks.build(still, G);
   }
 
   private rock(p: Part, x: number, z: number, r: number, i: number) {
     p.add(boulder(r, i * 3 + 1, 0.17), '#a5a89f', 'matte', { p: [x, r * 0.42, z], s: [1.02, 0.86, 0.96], r: [0, i, 0], grad: ['#6b7168', -1, r] })
       .add(boulder(r * 0.52, i + 4, 0.18), '#959a92', 'matte', { p: [x + r * 0.72, r * 0.2, z + r * 0.5], r: [0, i * 2, 0], grad: ['#6b7168', -1, r * 0.6] })
-      .add(clump(r * 0.72, i), '#7fb551', 'matte', { p: [x - r * 0.12, r * 1.04, z], s: [1.05, 0.3, 0.95] });
+      .add(clump(r * 0.72, i, 0.13, 2), '#7fb551', 'matte', { p: [x - r * 0.12, r * 1.04, z], s: [1.05, 0.3, 0.95] });
   }
   private crystal(p: Part, x: number, z: number, i: number) {
     const r = rng(i + 50);
@@ -163,8 +163,8 @@ export class World {
     const [hi, lo, top] = [['#6cc04e', '#2f7f41', '#a4dc5f'], ['#4fb06a', '#23704e', '#85d482'], ['#8cc447', '#467f30', '#c6e663']][i % 3], r = rng(i + 9);
     const t = new Part().add(limb([[0, -1, 0], [0.7 * s, 6 * s, 0.4], [0, 13 * s, 0], [0.3, 18 * s, 0]], 2.7 * s, 1.5 * s, 12, 10), '#96653f', 'matte', { grad: ['#5b3a24', 0, 12] });
     for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + i; t.add(limb([[0, 2.2 * s, 0], [Math.cos(a) * 2.8 * s, 0.9 * s, Math.sin(a) * 2.8 * s], [Math.cos(a) * 5 * s, -0.4, Math.sin(a) * 5 * s]], 1.4 * s, 0.4 * s, 6, 7), '#7d5233', 'matte'); }
-    const c = new Part().add(clump(9 * s, i), hi, 'matte', { p: [0, 8 * s, 0], grad: [lo, 0, 13 * s] }).add(clump(5.6 * s, i + 2), top, 'matte', { p: [-0.6, 14 * s, 0.6], grad: [hi, 9 * s, 17 * s] });
-    for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + r(); c.add(clump((4.7 + r() * 1.3) * s, i + k), hi, 'matte', { p: [Math.cos(a) * 7 * s, (5 + r() * 3) * s, Math.sin(a) * 7 * s], grad: [lo, 0, 11 * s] }); }
+    const c = new Part().add(clump(9 * s, i, 0.13, 3), hi, 'matte', { p: [0, 8 * s, 0], grad: [lo, 0, 13 * s] }).add(clump(5.6 * s, i + 2, 0.13, 3), top, 'matte', { p: [-0.6, 14 * s, 0.6], grad: [hi, 9 * s, 17 * s] });
+    for (let k = 0; k < 5; k++) { const a = (k / 5) * TAU + r(); c.add(clump((4.7 + r() * 1.3) * s, i + k, 0.13, 3), hi, 'matte', { p: [Math.cos(a) * 7 * s, (5 + r() * 3) * s, Math.sin(a) * 7 * s], grad: [lo, 0, 11 * s] }); }
     return [t, c]; });
   }
   private pine(x: number, z: number, y: number, i: number, size: number) {

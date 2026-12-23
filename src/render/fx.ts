@@ -47,6 +47,7 @@ export class Fx {
   private slash: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private beams: { m: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; t: number; x: number; z: number; tx: number; tz: number }[] = [];
   private bursts: { x: number; z: number; col: string; r: number; vr: number; life: number; t: number }[] = [];
+  private folds: { x: number; z: number; r: number; col: string; t: number }[] = [];
   private M = new THREE.Matrix4(); private Q = new THREE.Quaternion(); private E = new THREE.Euler(); private P = new THREE.Vector3(); private SC = new THREE.Vector3();
   private trail = 0;
 
@@ -89,6 +90,8 @@ export class Fx {
 
   /* ---------- requests ---------- */
   burst(x: number, z: number, col: string, r: number, vr: number, life: number) { this.bursts.push({ x, z, col, r, vr, life, t: 0 }); }
+  /** A parried shockwave folds in on itself and races back to whoever sent it. */
+  fold(x: number, z: number, r: number, col: string) { this.folds.push({ x, z, r, col, t: 0 }); }
   beam(x: number, z: number, tx: number, tz: number, col: string) { const b = this.beams.find(q => q.t > 0.35) ?? this.beams[0]; Object.assign(b, { x, z, tx, tz, t: 0 }); b.m.material.color.set(col); }
   spray(x: number, z: number, y: number, col: string, n: number, speed: number) {
     for (let i = 0; i < n && this.bits.filter(b => !b.dust).length < 80; i++) {
@@ -111,6 +114,9 @@ export class Fx {
     for (const b of this.bursts) { b.t += dt; b.r += b.vr * dt; const k = 1 - b.t / b.life; if (k > 0) this.disc(b.x, b.z, b.r, 1.5 * k + 0.4, b.col, '#ffffff', k); }
     this.bursts = this.bursts.filter(b => b.t < b.life);
 
+    for (const f of this.folds) { f.t += dt / 0.2; const k = Math.max(0, 1 - f.t * f.t); this.disc(f.x, f.z, Math.max(2, f.r * k), 3.4, f.col, '#ffffff', 1, 0.12); this.disc(f.x, f.z, Math.max(2, f.r * k + 7), 1.4, f.col, '#ffffff', 0.5); }
+    this.folds = this.folds.filter(f => f.t < 1);
+
     this.walls.forEach((w, i) => {
       const s = waves[i]; w.visible = !!s; if (!s) return;
       const E = ELEMENTS[s.el], a = clamp(1.35 - s.r / s.max * 0.8, 0.7, 1) * (s.hit ? 0.45 : 1);
@@ -122,7 +128,7 @@ export class Fx {
     this.orbs.forEach((o, i) => {
       const s = shots[i]; o.g.visible = !!s; if (!s) return;
       const E = ELEMENTS[s.el], y = 8 + Math.sin(time * 9 + i) * 0.4;
-      o.g.position.set(s.x, y, s.y); o.core.material.color.set(E.l); o.glow.material.color.set(E.c); o.g.scale.setScalar(s.friendly ? 1.25 : 1);
+      o.g.position.set(s.x, y, s.y); o.core.material.color.set(E.l); o.glow.material.color.set(E.c); o.g.scale.setScalar(s.friendly ? 1.7 : 1);
       this.disc(s.x, s.y, 2.6, 0.7, E.c, E.l, 0.55, 0.8);
       if (drop && this.bits.length < 110) this.bits.push({ x: s.x, y, z: s.y, vx: (Math.random() - 0.5) * 6, vy: 6, vz: (Math.random() - 0.5) * 6, life: 0.35, full: 0.35, size: 1.1, col: new THREE.Color(E.c), dust: false });
     });

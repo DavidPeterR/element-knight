@@ -55,11 +55,17 @@ export abstract class Beast {
     this.root.scale.setScalar(Math.max(0.01, pop));
     const stun = m.state === 'stun';
     this.stars.visible = stun; this.stars.rotation.y = time * 4; this.stars.position.y = this.height + 2;
-    this.mats.flash(m.blink > 8 ? 0.85 : 0);
+    this.mats.flash(clamp((m.blink - 10) / 4, 0, 1) * 0.8);
     this.pose(dt, time + m.id * 1.7, stun);
     const sq = this.jolt * 0.12;
     this.body.scale.set(this.body.scale.x * (1 + sq), this.body.scale.y * (1 - sq), this.body.scale.z * (1 + sq));
-    if (stun) this.body.rotation.x += Math.sin(time * 9) * 0.12;
+    if (stun) {
+      this.body.rotation.x += Math.sin(time * 9) * 0.12;
+      // thrown off its feet: up, over backwards, and down with a thump
+      const t = m.t / 26, big = m.type === 'boss' ? 0.3 : 1;
+      if (t < 1) { const a = Math.sin(t * Math.PI); this.body.position.y += a * 9 * big; this.body.rotation.z += a * 1.15 * big; }
+      else if (t < 1.35) { const q = Math.sin(((t - 1) / 0.35) * Math.PI) * 0.16; this.body.scale.y *= 1 - q; this.body.scale.x *= 1 + q; }
+    }
     return true;
   }
   protected abstract pose(dt: number, time: number, stun: boolean): void;
