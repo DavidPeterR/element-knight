@@ -1,11 +1,17 @@
 # Element Knight
 
-A top-down, sprite-stacked action game for one 7-year-old player. The design
-source is "Element Knight — Design Bible v2 (Sprite-Stack Edition)".
+A top-down action game for one 7-year-old player. The design source is
+"Element Knight — Design Bible v2".
 
-This branch is at **Milestone 0**: the arena prototype in TypeScript, with
-Creative Director rule 1 (the parry works anywhere) built in. The `main`
-branch holds the earlier Godot project, which this replaces.
+This is the **`polished-3d`** branch: the same rules as `sprite-stack-ts`
+(Milestone 0), drawn as smooth, softly lit 3D instead of 16-bit sprite
+stacks. Play still happens on a flat plane from a fixed, tilted camera.
+
+| Branch | What it holds |
+| --- | --- |
+| `polished-3d` | This look: jointed 3D characters, Three.js |
+| `sprite-stack-ts` | The 16-bit sprite-stack look and its `.vox` sculpts |
+| `main` | The earlier Godot project |
 
 ## Run it
 
@@ -16,72 +22,34 @@ npm test           # the automated checks
 npm run check      # type-check + tests + production build into dist/
 ```
 
-**Device check:** tap the hearts during play to show frames per second, the
-worst recent frame, the sound delay the browser reports, and the load time.
+**Device check:** tap the hearts during play for frames per second, sound
+delay, load time and the current picture quality.
 
-Keyboard, for testing on a PC: WASD or arrows to move, J or Space for the
-sword, K or Shift for the shield, 1 to 5 for elements, Q and E to turn the
-camera, H to switch hero.
+Keyboard: WASD or arrows to move, J or Space for the sword, K or Shift for the
+shield, 1 to 5 for elements, Q and E to turn the camera, H to switch hero.
 
 ## Layout
 
 | Path | What it holds |
 | --- | --- |
-| `src/data/elements.ts` | The one 5 x 5 element table. Nothing else decides who beats whom |
-| `src/data/tuning.ts` | Every timing and speed, in ticks, mirroring the bible's timing table |
-| `src/data/monsters.ts` | Monster stats, the five arena waves, solid scenery, level plans |
+| `src/data/` | Element table, tuning in ticks, monsters and waves |
 | `src/sim/sim.ts` | The rules. Fixed 60 ticks per second, no screen, no sound, no randomness |
-| `src/render/stack.ts` | Sprite stacking: slices baked once into 16 directions |
-| `src/render/vox.ts` | Reads MagicaVoxel `.vox` files into the baker |
-| `src/render/models.ts` | Loads the sculpts, recolours them per element, and makes the scenery |
-| `src/render/view.ts` | Drawing: world into a low-resolution buffer, interface on top |
-| `src/audio.ts` | Synthesised sound effects |
-| `src/main.ts` | Input and the game loop |
-| `tests/` | Element table, counter-first rule, parry rules, smart and idle bots |
-
-The simulation never touches the DOM. That is what lets `tests/bots.test.ts`
-play the whole game in milliseconds.
-
-## Art from MagicaVoxel
-
-Characters are `.vox` sculpts at 3 voxels per world unit. `src/render/vox.ts`
-reads any version-150 `.vox` file into the baker, which lights and outlines
-it for 16 directions.
-
-| Sculpts | Where | Made by |
-| --- | --- | --- |
-| Knight: 10 poses (stand, 4 walk frames, 3 swing frames, shield, hurt) for boy and girl, 39 x 35 x 50 | `src/assets/knight/` | `python3 tools/gen_knight.py` |
-| Golem 43 x 43 x 52 (stand, attack, 2 walk frames), imp 41 x 41 x 40 (wings level, up, down, cast), Treant 75 x 75 x 92 (stand, attack) | `src/assets/monsters/` | `python3 tools/gen_monsters.py` |
-
-- Both scripts need only Python 3 (add `--preview` and Pillow for PNG sheets).
-  They refuse to write a model that has floating parts.
-- Every model faces +X with Z up. The knight holds the sword at +Y.
-- Palette slots 17, 18 and 19 are the element's dark, primary and light
-  colours. Each sculpt is baked once and recoloured per element.
-- To change a sculpt by hand, open its file in MagicaVoxel, save, and rebuild.
-  Re-running a script overwrites hand edits to the files it makes.
-- Trees, rocks, crystals and shots are still made by formulas in
-  `src/render/models.ts`, sampled at the same resolution.
-
-## Motion
-
-Sculpt frames are only half of the animation. `drawHero` and `drawMonster` in
-`src/render/view.ts` add a motion layer that costs no art: each sprite is
-moved, scaled and sheared about its feet (lean, bob, hop, breathing, rearing
-up, squash on landing, stun wobble, white hit flash), and the hero's facing
-eases through the in-between directions. The rules also emit `stop` events;
-the loop in `src/main.ts` holds the frame for a few ticks so blows have weight.
+| `src/render/kit.ts` | Modelling kit: smooth shapes, per-vertex colour, merging |
+| `src/render/hero.ts` | The knight, boy and girl, and all their movement |
+| `src/render/beasts.ts` | Golem, imp and Treant, and shared monster behaviour |
+| `src/render/world.ts` | The clearing: paving, grass, trees, pillars, crystals |
+| `src/render/fx.ts` | Shockwaves, sword trail, sparks, dust, shots |
+| `src/render/hud.ts` | The interface, on a 2D canvas above the 3D view |
+| `src/render/view.ts` | Scene, light, camera, and matching models to the rules |
+| `tests/` | Element table, counter-first rule, parry rules, bots |
 
 ## Rules worth knowing before changing code
 
-- Numbers live in `src/data`. Change tuning there, never inline.
-- Timers count ticks, not seconds.
-- A timed parry must never take damage, at any distance, from any attack. `tests/parry.test.ts` holds this.
-- The stun from a parry lands on the same tick as the parry. The pulse on screen is only a picture of it.
-
-## Not built yet
-
-Rooms and doors, hand-drawn stacks and the bake script, the Charger, Swooper
-and Guard, Barnaby and gold, saving, the pause menu and assist options,
-element signatures, hit-stop, Overdrive, the bow, music. See the bible,
-section 12.
+- Numbers live in `src/data`. Timers count ticks, not seconds.
+- A timed parry must never take damage, at any distance, from any attack.
+- The view only reads the simulation. All animation is code in `hero.ts` and
+  `beasts.ts`: there are no model or animation files.
+- Every model is built while loading. Nothing is created during a fight.
+- The element colour comes from the `el` materials, one set per character.
+- On a slow device the view lowers its own resolution, up to three steps.
+- Ground colours stay muted, so characters and attack markers stand out.

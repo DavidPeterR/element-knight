@@ -4,14 +4,15 @@ import { Sim } from './sim/sim';
 import { Btn, Joy, View } from './render/view';
 import { audioInit, audioLatencyMs, sfx } from './audio';
 import { TICKS_PER_SECOND } from './data/tuning';
+import '@fontsource/baloo-2/latin-800.css';
 
-try { void document.fonts.load('10px "Press Start 2P"'); } catch { /* falls back to monospace */ }
+try { void document.fonts.load('800 20px "Baloo 2"'); } catch { /* falls back to the system font */ }
 
 const cv = document.getElementById('c') as HTMLCanvasElement;
 const sim = new Sim();
-const bakeStart = performance.now();
-const view = new View(cv, sim);   // baking the art takes a moment; index.html shows "Loading" until this returns
-view.stats.loadMs = Math.round(performance.now() - bakeStart);
+const buildStart = performance.now();
+const view = new View(cv, sim);   // building the models takes a moment; index.html shows "Loading" until this returns
+view.stats.loadMs = Math.round(performance.now() - buildStart);
 document.getElementById('loading')?.remove();
 const TAU = Math.PI * 2;
 
@@ -42,7 +43,7 @@ cv.addEventListener('pointerdown', e => {
   const x = e.clientX, y = e.clientY, B = view.B;
   if (view.title) { begin(); return; }
   if (sim.mode === 'win') { if (sim.modeT > 72) begin(); return; }
-  if (x < 125 * B.u && y < 50 * B.u) { view.showStats = !view.showStats; return; }   // tap the hearts: device check readout
+  if (x < 150 * B.u && y < 60 * B.u) { view.showStats = !view.showStats; return; }   // tap the hearts: device check readout
   if (inB(B.atk, x, y)) { sim.attack(); return; }
   if (inB(B.shd, x, y)) { sim.shieldDown(); held.set(e.pointerId, 'shd'); return; }
   for (let i = 0; i < 5; i++) if (inB(B.el[i], x, y, 3)) { sim.setEl(i); return; }
@@ -85,7 +86,7 @@ document.addEventListener('visibilitychange', () => { last = 0; });
 /* ------------------------------ loop ------------------------------ */
 
 const STEP = 1 / TICKS_PER_SECOND;
-let last = 0, acc = 0, freeze = 0;
+let last = 0, acc = 0, freeze = 0, paused = false;
 
 function advance(dt: number) {
   if (!view.title) {
@@ -112,6 +113,7 @@ function measure(rawMs: number) {
   view.stats.soundMs = audioLatencyMs();
 }
 function frame(now: number) {
+  if (paused) return;
   if (last) measure(now - last);
   const dt = last ? Math.min(0.05, (now - last) / 1000) : STEP; last = now;
   advance(dt); view.render(joy);
@@ -122,5 +124,7 @@ requestAnimationFrame(frame);
 // Hook for automated browser checks.
 (window as unknown as Record<string, unknown>).EK = {
   sim, view, begin,
+  /** Stop the live loop, so a test can draw only the frames it wants. */
+  pause() { paused = true; },
   step(ticks: number) { for (let i = 0; i < ticks; i++) advance(STEP); view.render(joy); },
 };

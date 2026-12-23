@@ -2,18 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Element Knight — Sprite-Stack Prototype</title>
-<meta name="claude:search" content="A small playable top-down action game prototype called Element Knight, drawn with sprite stacking so the pixel-art knight, monsters and trees look 3D and turn as the camera rotates. The player moves with a touch joystick, swings a sword, blocks or parries with a shield from anywhere on screen, and switches between five elements (water, fire, metal, earth, air) to beat monsters across five waves ending in a tree boss. Retro 8-bit arcade style, fake 3D, voxel-like pixel art.">
+<title>Element Knight</title>
+<meta name="claude:search" content="A small playable top-down action game called Element Knight, in smooth, softly lit toy-like 3D. A little knight in a stone clearing in the woods fights rock golems, winged imps and a giant tree boss. The player moves with a touch joystick, swings a sword, blocks or parries with a shield from anywhere on screen, and switches between five elements (water, fire, metal, earth, air) across five waves. Cartoon fantasy arena fighter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-html,body{margin:0;height:100%;background:#243a2e;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
-canvas{display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+html,body{margin:0;height:100%;background:#9cc9b4;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;display:block;width:100vw;height:100vh;height:100dvh;touch-action:none}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font:700 22px system-ui,sans-serif;pointer-events:none}
 </style>
 </head>
 <body>
+<canvas id="gl"></canvas>
 <canvas id="c" aria-label="Element Knight game"></canvas>
-<div id="loading" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe45a;font:16px monospace;letter-spacing:2px;pointer-events:none">LOADING…</div>
+<div id="loading">Loading…</div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
