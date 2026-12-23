@@ -1,10 +1,10 @@
 # Element Knight
 
-A top-down action game for one 7-year-old player. The design source is
-"Element Knight — Design Bible v2".
+A top-down action game about turning attacks back on whoever threw them. The
+design source is "Element Knight — Design Bible v3 (Public Release)".
 
 This is the **`polished-3d`** branch: the same rules as `sprite-stack-ts`
-(Milestone 0), drawn as smooth, softly lit 3D instead of 16-bit sprite
+at first, now with the parry chain, drawn as smooth, softly lit 3D instead of 16-bit sprite
 stacks. Play still happens on a flat plane from a fixed, tilted camera.
 
 | Branch | What it holds |
